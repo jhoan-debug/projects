@@ -1,0 +1,24 @@
+{% extends 'app_cartelera/base.html' %}
+
+{% block titulo %}Guardar película{% endblock %}
+
+{% block contenido %}
+<div class="container py-5">
+    <div class="card border-0 shadow-sm mx-auto p-4" style="max-width: 520px;">
+        <h3 class="fw-bold mb-3">Nueva película</h3>
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label for="titulo" class="form-label">Título</label>
+                <input type="text" class="form-control" id="titulo" name="titulo" required>
+            </div>
+            <div class="mb-4">
+                <label for="imagen" class="form-label">Póster</label>
+                <input type="file" class="form-control" id="imagen" name="imagen" accept="image/*" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Guardar</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
