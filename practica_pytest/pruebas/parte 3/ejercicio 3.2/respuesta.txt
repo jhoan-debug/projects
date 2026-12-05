@@ -1,0 +1,1 @@
+Con prefijo 0 espero 0.0.0.0 y con prefijo 32 espero 255.255.255.255, porque el prefijo es la cantidad de bits en 1 de los 32

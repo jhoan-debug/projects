@@ -1,0 +1,8 @@
+Django==5.2.19
+django-jazzmin==3.0.5
+Pillow
+asgiref
+sqlparse
+tzdata
+pytest
+pytest-django

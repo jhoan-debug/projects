@@ -1,0 +1,1 @@
+para agregar el /29 solo hace falta una fila más en la tabla, (29, 6), y su nombre "red /29" en ids. 2^(32−29) − 2 = 6. Es la ventaja de parametrize: crece sin repetir código

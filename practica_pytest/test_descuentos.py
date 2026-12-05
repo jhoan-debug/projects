@@ -11,6 +11,8 @@ from descuentos import precio_con_descuento
 #def test_precio_cero_da_cero():
 #    assert precio_con_descuento(0, 50) == 0
 
+
+
 def test_mensaje_de_precio_negativo():
     with pytest.raises(ValueError, match="negativo"):
         precio_con_descuento(-5, 10)

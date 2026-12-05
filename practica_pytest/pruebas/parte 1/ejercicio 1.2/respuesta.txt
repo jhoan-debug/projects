@@ -1,0 +1,1 @@
+sale error debido a que la funcion de "probar_descuento()" recibio un resultado diferente al que la funcion esperaba

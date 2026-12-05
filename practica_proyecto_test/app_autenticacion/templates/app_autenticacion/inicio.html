@@ -1,0 +1,68 @@
+{% extends "app_cartelera/base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<div class="container py-5">
+    <div class="p-5 mb-4 rounded-4 bienvenida">
+        <p class="mb-1 opacity-75" id="saludo"></p>
+        <h1 class="display-5 fw-bold">Bienvenido, {{ user.username }}</h1>
+        <p class="lead mb-3">Has iniciado sesión correctamente.</p>
+        <span class="badge fs-6 reloj" id="reloj"></span>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card tarjeta-opcion h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="icono"></div>
+                    <h5 class="card-title">Mi perfil</h5>
+                    <p class="card-text text-muted mb-1">Usuario: {{ user.username }}</p>
+                    <p class="card-text text-muted mb-0">
+                        {% if user.is_superuser %}Superusuario
+                        {% else %}
+                            Rol:
+                            {% for g in user.groups.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}
+                            {% empty %}sin rol asignado{% endfor %}
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card tarjeta-opcion h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="icono"></div>
+                    <h5 class="card-title">Cartelera</h5>
+                    <p class="card-text text-muted">Mira las películas en cartelera.</p>
+                    <a href="{% url 'ver_peliculas' %}" class="btn btn-primary">Ver películas</a>
+                </div>
+            </div>
+        </div>
+        {% if perms.auth.view_user %}
+        <div class="col-md-4">
+            <div class="card tarjeta-opcion h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="icono"></div>
+                    <h5 class="card-title">Usuarios</h5>
+                    <p class="card-text text-muted">Ver la lista de usuarios registrados.</p>
+                    <a href="{% url 'lista_usuarios' %}" class="btn btn-primary">Entrar</a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+<script>
+    function actualizar() {
+        const ahora = new Date();
+        const h = ahora.getHours();
+        document.getElementById("saludo").textContent =
+            h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
+        document.getElementById("reloj").textContent =
+            ahora.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" }) +
+            " · " + ahora.toLocaleTimeString("es-CO");
+    }
+    actualizar();
+    setInterval(actualizar, 1000);
+</script>
+<!-- script simple para mostrar la hora -->
+{% endblock %}

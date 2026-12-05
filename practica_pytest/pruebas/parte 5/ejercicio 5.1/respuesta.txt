@@ -1,0 +1,3 @@
+python -m pytest -k "carrito" -v
+
+realizo un total de 11 pruebas (SELECTED)
