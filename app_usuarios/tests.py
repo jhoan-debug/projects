@@ -1,4 +1,5 @@
 from django.contrib.auth.models import Group, User
+from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 from app_catalogo.models import Servicio
@@ -21,15 +22,26 @@ DATOS_VALIDOS = {
 
 
 class RegistroTests(TestCase):
-    def test_registro_valido_crea_usuario_perfil_rol_y_sesion(self):
+    def test_registro_valido_crea_usuario_inactivo_y_envia_correo(self):
         respuesta = self.client.post(reverse("registro"), DATOS_VALIDOS)
 
-        self.assertRedirects(respuesta, reverse("inicio"))
+        self.assertRedirects(respuesta, reverse("login"))
         usuario = User.objects.get(username="laura")
+        self.assertFalse(usuario.is_active)
         self.assertTrue(Perfil.objects.filter(usuario=usuario, barrio="San Fernando").exists())
         self.assertTrue(usuario.groups.filter(name=ROL_CLIENTE).exists())
-        # Quedó con la sesión iniciada: puede entrar a una página protegida
-        self.assertEqual(self.client.get(reverse("perfil")).status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_el_enlace_del_correo_activa_la_cuenta(self):
+        self.client.post(reverse("registro"), DATOS_VALIDOS)
+        enlace = mail.outbox[0].body.split("testserver")[1].strip()
+        self.client.get(enlace)
+        self.assertTrue(User.objects.get(username="laura").is_active)
+
+    def test_recuperar_envia_correo(self):
+        User.objects.create_user("ana", "ana@correo.example", "ClaveSegura#2026")
+        self.client.post(reverse("password_reset"), {"email": "ana@correo.example"})
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_contrasenas_distintas_no_crean_usuario(self):
         datos = {**DATOS_VALIDOS, "password2": "otra-clave"}

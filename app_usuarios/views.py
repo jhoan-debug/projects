@@ -3,9 +3,13 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
+from django.core.mail import send_mail
 from django.shortcuts import redirect, render
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_decode, urlsafe_base64_encode
 from django.views.decorators.http import require_POST
 
 from .models import Mascota, Perfil
@@ -45,7 +49,41 @@ def validar_registro(datos, password, password2):
         except ValidationError as error:
             errores.extend(error.messages)
 
+    # no se permiten espacios en usuario, correo ni contraseña
+    for texto, nombre in ((datos["username"], "usuario"), (datos["email"], "correo"), (password, "contraseña")):
+        if any(letra.isspace() for letra in texto):
+            errores.append(f"No se permiten espacios en el campo {nombre}.")
+
     return errores
+
+def enviar_enlace_activacion(request, usuario):
+    uid = urlsafe_base64_encode(force_bytes(usuario.pk))
+    token = default_token_generator.make_token(usuario)
+    enlace = request.build_absolute_uri(reverse("activar", args=[uid, token]))
+    send_mail(
+        "Confirme su correo - Patitas del Valle",
+        f"Hola {usuario.first_name}.\n\nPara activar su cuenta abra este enlace:\n{enlace}\n",
+        None,
+        [usuario.email],
+    )
+
+
+def activar(request, uidb64, token):
+    try:
+        usuario = User.objects.get(pk=urlsafe_base64_decode(uidb64).decode())
+    except (ValueError, User.DoesNotExist):
+        usuario = None
+
+    if usuario and not usuario.is_active and default_token_generator.check_token(usuario, token):
+        usuario.is_active = True
+        usuario.save()
+        login(request, usuario)
+        messages.success(request, "Correo confirmado. Su cuenta ya está activa.")
+        return redirect("inicio")
+
+    messages.error(request, "El enlace no es válido o ya fue usado.")
+    return redirect("login")
+
 
 def registro(request):
     if request.user.is_authenticated:
@@ -58,8 +96,17 @@ def registro(request):
         datos = {campo: request.POST.get(campo, "").strip() for campo in CAMPOS_REGISTRO}
         password = request.POST.get("password", "")
         password2 = request.POST.get("password2", "")
+        # Se revisa el texto tal como llegó, antes de quitarle espacios
         errores = validar_registro(datos, password, password2)
-
+        for campo, nombre in (("username", "usuario"), ("email", "correo")):
+            original = request.POST.get(campo, "")
+            mensaje = f"No se permiten espacios en el campo {nombre}."
+            if original != original.strip() and mensaje not in errores:
+                errores.append(mensaje)
+        for campo, nombre in (("telefono", "teléfono"), ("barrio", "barrio"), ("direccion", "dirección")):
+            if request.POST.get(campo, "") and not datos[campo]:
+                errores.append(f"El campo {nombre} no puede tener solo espacios.") 
+#como tal ya hacia la validacion de lugar de entrega al momento de pedir un producto
         if not errores:
             usuario = User.objects.create_user(
                 username=datos["username"],
@@ -67,6 +114,7 @@ def registro(request):
                 password=password,
                 first_name=datos["first_name"],
                 last_name=datos["last_name"],
+                is_active=False,  # se activa al confirmar el correo
             )
             Perfil.objects.create(
                 usuario=usuario,
@@ -77,9 +125,16 @@ def registro(request):
             cliente, _ = crear_roles()
             usuario.groups.add(cliente)
 
-            login(request, usuario)
-            messages.success(request, f"¡Bienvenido(a), {usuario.first_name}! Su cuenta fue creada correctamente.")
-            return redirect("inicio")
+            try:
+                enviar_enlace_activacion(request, usuario)
+            except Exception as error:
+                detalle = error.read().decode() if hasattr(error, "read") else ""
+                print("ERROR CORREO:", error, detalle, flush=True)
+                usuario.delete()
+                errores.append("No pudimos enviar el correo de confirmación. Intente más tarde.")
+            else:
+                messages.info(request, "Le enviamos un enlace al correo. Ábralo para activar su cuenta.")
+                return redirect("login")
 
     return render(request, "app_usuarios/registro.html", {"errores": errores, "datos": datos})
 
@@ -106,6 +161,11 @@ def iniciar_sesion(request):
                 return redirect(siguiente)
             return redirect("inicio")
         error = "Usuario o contraseña incorrectos."
+        pendiente = User.objects.filter(
+            username=request.POST.get("username", "").strip(), is_active=False
+        ).first()
+        if pendiente and pendiente.check_password(request.POST.get("password", "")):
+            error = "Primero confirme su correo con el enlace que le enviamos."
 
     return render(request, "app_usuarios/login.html", {"error": error, "siguiente": siguiente})
 

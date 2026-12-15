@@ -97,7 +97,6 @@ def confirmar_pedido(request):
                 errores.append(f"Solo quedan {producto.stock} unidad(es) de «{producto.nombre}».")
 
         if not errores:
-            # transaction.atomic: o se guarda TODO el pedido, o no se guarda nada.
             with transaction.atomic():
                 pedido = Pedido.objects.create(
                     cliente=request.user,

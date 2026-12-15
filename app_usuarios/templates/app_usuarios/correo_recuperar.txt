@@ -1,0 +1,5 @@
+Hola {{ user.first_name|default:user.username }}.
+
+Su usuario es: {{ user.get_username }}
+Para cambiar su contraseña abra este enlace:
+{{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}

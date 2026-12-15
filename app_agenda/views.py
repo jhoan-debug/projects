@@ -11,9 +11,9 @@ from app_usuarios.models import Mascota
 
 from .models import Cita
 
-HORA_APERTURA = 8      # primera cita: 8:00 a.m.
-HORA_CIERRE = 17       # la última cita debe iniciar antes de las 5:00 p.m.
-DIA_CERRADO = 6        # domingo (lunes=0 ... domingo=6)
+HORA_APERTURA = 8
+HORA_CIERRE = 17
+DIA_CERRADO = 6
 
 
 def validar_cita(servicio, mascota, fecha_texto):
